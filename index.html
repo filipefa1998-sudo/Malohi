@@ -3,23 +3,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>FORGE — Built for Filipe</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<title>FORGE OS</title>
+<meta name="theme-color" content="#07090c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FORGE">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;900&family=Barlow:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #0a0a0c; --bg2: #111115; --bg3: #18181e; --bg4: #1e1e26;
-  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
-  --text: #e8e8f0; --text2: #9090a8; --text3: #5a5a72;
-  --accent: #d4f044; --accent2: #b8d832; --accent-dim: rgba(212,240,68,0.12); --accent-dim2: rgba(212,240,68,0.06);
-  --red: #ff4f4f; --red-dim: rgba(255,79,79,0.12);
-  --amber: #f5a623; --amber-dim: rgba(245,166,35,0.12);
-  --blue: #4f9eff; --blue-dim: rgba(79,158,255,0.12);
-  --violet: #a98bff; --violet-dim: rgba(169,139,255,0.12);
-  --green: #7dd87d; --green-dim: rgba(125,216,125,0.10);
+  --bg: #07090c; --bg2: #0c0f14; --bg3: #11151b; --bg4: #171c24;
+  --border: rgba(120,200,180,0.10); --border2: rgba(120,200,180,0.20);
+  --grid: rgba(120,200,180,0.055);
+  --text: #d6e6e0; --text2: #7d96a0; --text3: #4a5b64;
+  --accent: #38e08b; --accent2: #2bb873; --accent-dim: rgba(56,224,139,0.12); --accent-dim2: rgba(56,224,139,0.05);
+  --red: #ff4d4d; --red-dim: rgba(255,77,77,0.12);
+  --amber: #ffb02e; --amber-dim: rgba(255,176,46,0.12);
+  --blue: #4fd6ff; --blue-dim: rgba(79,214,255,0.12);
+  --cyan: #4fd6ff; --cyan-dim: rgba(79,214,255,0.10);
+  --violet: #9b8cff; --violet-dim: rgba(155,140,255,0.12);
+  --green: #38e08b; --green-dim: rgba(56,224,139,0.10);
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; overflow: hidden; }
-.app { display: flex; flex-direction: column; height: 100vh; max-width: 430px; margin: 0 auto; position: relative; }
+.app { display: flex; flex-direction: column; height: 100vh; max-width: 430px; margin: 0 auto; position: relative;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px; }
 
 /* NAV */
 .nav { display: flex; background: var(--bg2); border-top: 1px solid var(--border); flex-shrink: 0; }
@@ -318,6 +332,42 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .sleep-bar.high { background: var(--green); }
 .sleep-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--text3); }
 .sleep-avg { color: var(--text); font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; }
+
+/* ============ TELEMETRY SKIN ============ */
+.wh-time,.cond-time-display,.rest-timer,.fin-stat-val,.chart-val,.streak-num,.cond-time,
+.set-input,.vol-count,.pr-val,.sleep-avg,.fuel-val b,.weight-input,.interval-counter,.power-time { font-family: var(--mono); }
+.wh-time,.power-time { font-weight: 500; letter-spacing: -0.02em; }
+.today-week,.card-label,.ex-category,.fin-stat-label,.ns-label,.vol-lm,.day-pill-dow,.rir-label,.phase-label,.month-phase {
+  font-family: var(--mono); letter-spacing: 0.12em; }
+.page-title,.today-workout-name,.wh-name,.finish-title { letter-spacing: 0.02em; }
+.page-sub { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; }
+/* instrument card framing — corner ticks */
+.today-hero,.cond-timer-card,.weight-chart-wrap,.streak-card,.finish-hero,.vol-card,.sleep-card,.readiness-gauge-card {
+  position: relative; }
+.today-hero::after,.cond-timer-card::after {
+  content:""; position:absolute; top:8px; right:8px; width:12px; height:12px;
+  border-top:1px solid var(--border2); border-right:1px solid var(--border2); pointer-events:none; }
+.today-hero::before { background: radial-gradient(circle at 100% 0%, var(--accent-dim2), transparent 60%); }
+.sync-on .dot { box-shadow: 0 0 6px var(--green); }
+.day-pill { border-radius: 5px; }
+.start-btn,.cond-btn,.log-btn,.modal-action-btn { letter-spacing: 0.1em; }
+
+/* READINESS GAUGE (needle dial) */
+.readiness-gauge-card { margin-top: 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 16px; }
+.gauge-wrap { width: 110px; flex-shrink: 0; }
+.gauge-readout { flex: 1; }
+.gauge-status-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text3); }
+.gauge-status-val { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 900; text-transform: uppercase; line-height: 1.05; margin-top: 1px; }
+.gauge-status-note { font-size: 11px; color: var(--text2); margin-top: 4px; line-height: 1.4; }
+
+/* VOLUME → fuel gauges with ticks */
+.vol-track { background: var(--bg4); position: relative; }
+.vol-track::before { content:""; position:absolute; inset:0; background-image: repeating-linear-gradient(90deg, transparent, transparent 9.5%, var(--bg3) 9.5%, var(--bg3) 10%); pointer-events:none; border-radius:4px; }
+.vol-fill { position: relative; z-index: 1; }
+.vol-name { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* OSCILLOSCOPE sleep trace */
+.scope { width: 100%; height: 64px; background: var(--bg4); border: 1px solid var(--border); border-radius: 8px; display: block; }
 </style>
 </head>
 <body>
@@ -358,7 +408,15 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
       <div class="readiness-item"><label>Stress level</label><div class="readiness-dots" id="stress-dots"></div></div>
       <div class="readiness-item"><label>Pain today?</label><button class="pain-toggle" id="pain-toggle-btn" onclick="togglePainToday()">No pain ✓</button></div>
     </div>
-    <div id="readiness-status" class="readiness-status rs-green">Readiness good — train as planned.</div>
+    <div id="readiness-status" class="readiness-status rs-green" style="display:none;">Readiness good — train as planned.</div>
+    <div class="readiness-gauge-card">
+      <div class="gauge-wrap"><svg id="readiness-gauge" viewBox="0 0 120 70"></svg></div>
+      <div class="gauge-readout">
+        <div class="gauge-status-label">System Readiness</div>
+        <div class="gauge-status-val" id="gauge-val">NOMINAL</div>
+        <div class="gauge-status-note" id="gauge-note">All systems go.</div>
+      </div>
+    </div>
   </div>
 
   <div class="section-pad">
@@ -844,13 +902,17 @@ function renderSleepTrend(){
   const data=(state.sleepLog||[]).slice(-14);
   if(!data.length){ c.innerHTML=`<div style="color:var(--text3);font-size:12px;">Log your daily readiness on the Today screen and your sleep trend will build here. Sleep is the single biggest recovery lever you have.</div>`; return; }
   const avg=(data.reduce((s,x)=>s+(x.sleep||0),0)/data.length);
-  const bars=data.map(x=>{
-    const v=x.sleep||0; const h=Math.max(6, v/5*100);
-    let cls="mid"; if(v>=4) cls="high"; else if(v<=2) cls="low";
-    return `<div class="sleep-bar ${cls}" style="height:${h}%" title="${x.date}: ${v}/5"></div>`;
-  }).join("");
-  c.innerHTML=`<div class="sleep-bars">${bars}</div>
-    <div class="sleep-meta"><span>last ${data.length} days</span><span><span class="sleep-avg">${avg.toFixed(1)}</span> / 5 avg sleep</span></div>`;
+  const W=300,H=64,pad=6;
+  // grid
+  let grid="";
+  for(let i=0;i<=4;i++){ const y=pad+(H-2*pad)*i/4; grid+=`<line x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-width="1"/>`; }
+  for(let i=0;i<=7;i++){ const x=W*i/7; grid+=`<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${H}" stroke="var(--grid)" stroke-width="1"/>`; }
+  const n=data.length;
+  const pts=data.map((x,i)=>{ const px=(i/(n-1||1))*W; const py=pad+(H-2*pad)*(1-(x.sleep||0)/5); return [px,py]; });
+  const line=pts.map(p=>`${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const dots=pts.map((p,i)=>{ const v=data[i].sleep||0; const col=v>=4?"var(--green)":(v<=2?"var(--red)":"var(--amber)"); return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.2" fill="${col}"/>`; }).join("");
+  c.innerHTML=`<svg class="scope" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}<polyline points="${line}" fill="none" stroke="var(--cyan)" stroke-width="1.6"/>${dots}</svg>
+    <div class="sleep-meta"><span>last ${n} days · scale 0–5</span><span><span class="sleep-avg">${avg.toFixed(1)}</span> / 5 avg sleep</span></div>`;
 }
 
 /* ---- PROGRAM + ENV ---- */
@@ -984,6 +1046,36 @@ function updateReadinessStatus(){
   if(lvl==="green") el.innerHTML="✓ Readiness good — train as planned.";
   else if(lvl==="amber") el.innerHTML="◑ Readiness moderate — the coach will drop one set per lift to protect recovery.";
   else el.innerHTML="✕ Readiness low — load cut ~10% and a set dropped per lift. Consider swapping in the recovery day if pain is real.";
+  renderReadinessGauge();
+}
+function renderReadinessGauge(){
+  const svg=document.getElementById("readiness-gauge"); if(!svg) return;
+  const lvl=regulationLevel();
+  const sc=readinessScore();             // ~4..22
+  const t=Math.max(0,Math.min(1,(sc-4)/18));
+  const ang=Math.PI*(1-t);               // 180deg (left/low) -> 0deg (right/high)
+  const cx=60, cy=60, r=44;
+  const col = lvl==="green"?"var(--green)":(lvl==="amber"?"var(--amber)":"var(--red)");
+  // arc background segments (red | amber | green) along the dial
+  function pt(a,rad){ return [cx+rad*Math.cos(a), cy-rad*Math.sin(a)]; }
+  function arc(a0,a1,rad){ const [x0,y0]=pt(a0,rad),[x1,y1]=pt(a1,rad); const large=(a0-a1)>Math.PI?1:0; return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${rad} ${rad} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+  const segs=[
+    {a0:Math.PI, a1:Math.PI*0.66, c:"var(--red)"},
+    {a0:Math.PI*0.66, a1:Math.PI*0.33, c:"var(--amber)"},
+    {a0:Math.PI*0.33, a1:0, c:"var(--green)"}
+  ].map(s=>`<path d="${arc(s.a0,s.a1,r)}" fill="none" stroke="${s.c}" stroke-width="6" stroke-linecap="butt" opacity="0.32"/>`).join("");
+  // ticks
+  let ticks=""; for(let i=0;i<=10;i++){ const a=Math.PI*(1-i/10); const [x0,y0]=pt(a,r+4),[x1,y1]=pt(a,r-2); ticks+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="var(--border2)" stroke-width="${i%5===0?1.4:0.7}"/>`; }
+  const [nx,ny]=pt(ang,r-6);
+  svg.innerHTML=`${segs}${ticks}
+    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="4" fill="${col}"/>
+    <text x="${cx}" y="${cy-12}" text-anchor="middle" fill="${col}" font-family="var(--mono)" font-size="13" font-weight="700">${sc}</text>`;
+  const vd=document.getElementById("gauge-val"); const nd=document.getElementById("gauge-note");
+  if(vd){ vd.style.color=col;
+    vd.textContent = lvl==="green"?"NOMINAL":(lvl==="amber"?"CAUTION":"ALERT");
+    nd.textContent = lvl==="green"?"All systems go — train as planned." : (lvl==="amber"?"Auto-regulating: −1 set per lift." : "Load −10% & set dropped. Recovery advised.");
+  }
 }
 </script>
 <script>
@@ -1460,6 +1552,7 @@ function exportData(){
 function init(){
   renderTodayScreen();
   initFirebase();
+  if("serviceWorker" in navigator){ navigator.serviceWorker.register("./sw.js").catch(function(){}); }
 }
 window.addEventListener("DOMContentLoaded",init);
 </script>
