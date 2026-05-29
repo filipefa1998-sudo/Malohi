@@ -100,7 +100,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .day-done.complete { background: var(--accent); }
 
 /* PROGRAM SELECTOR */
-.prog-switch { margin: 12px 20px 0; display: flex; gap: 6px; }
+.prog-switch { margin: 12px 20px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .prog-btn { flex: 1; padding: 10px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg3); cursor: pointer; text-align: center; transition: all 0.15s; }
 .prog-btn.active { border-color: var(--accent); background: var(--accent-dim); }
 .prog-btn-name { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 700; text-transform: uppercase; color: var(--text3); }
@@ -152,6 +152,8 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .ex-name { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; text-transform: uppercase; line-height: 1.05; }
 .ex-category { font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-top: 2px; }
 .ex-muscle-tag { font-size: 9px; padding: 2px 8px; border-radius: 10px; background: var(--bg4); color: var(--text2); border: 1px solid var(--border); white-space: nowrap; }
+.ex-bodymap { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
+.ex-bodymap-label { font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
 .ex-cues { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
 .cue-tag { font-size: 9px; padding: 3px 8px; border-radius: 20px; background: var(--bg4); color: var(--text3); border: 1px solid var(--border); }
 .cue-tag.tempo { color: var(--accent); border-color: rgba(212,240,68,0.2); background: var(--accent-dim2); }
@@ -381,14 +383,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   </div>
   <div class="sync-pill sync-off" id="sync-pill"><span class="dot"></span><span id="sync-text">Local</span></div>
 
-  <div class="prog-switch">
-    <button class="prog-btn" id="prog-mass" onclick="setProgram('mass')">
-      <div class="prog-btn-name">MASS Method</div><div class="prog-btn-sub">Athletic · 5 day</div>
-    </button>
-    <button class="prog-btn" id="prog-forge" onclick="setProgram('forge')">
-      <div class="prog-btn-name">FORGE Original</div><div class="prog-btn-sub">Strength · 3 day</div>
-    </button>
-  </div>
+  <div class="prog-switch" id="prog-switch"></div>
 
   <div class="week-strip" id="week-strip"></div>
 
@@ -520,6 +515,8 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   <div class="vol-card" id="vol-card"></div>
   <div class="section-pad" style="margin-top:14px;"><div class="card-label">Sleep &amp; Recovery Trend</div></div>
   <div class="sleep-card" id="sleep-card"></div>
+  <div class="section-pad" style="margin-top:14px;"><div class="card-label">Grip · Dead-Hang Test</div></div>
+  <div class="sleep-card" id="grip-card"></div>
   <div class="section-pad" style="margin-top:14px;"><div class="card-label">Bodyweight</div></div>
   <div class="weight-chart-wrap">
     <div class="chart-header"><div><div class="chart-val" id="bw-val">—</div><div class="chart-delta" id="bw-delta"></div></div></div>
@@ -620,6 +617,7 @@ const defaultState = () => ({
   cond: { zone: "zone2", modality: "Walk" },
   sleepLog: [],     // {date, sleep, soreness, stress, score}
   fuelLog: [],      // {date, proteinG, creatine:bool}
+  gripLog: [],      // {date, seconds} dead-hang test
   proteinTarget: 150,
   mesoLength: 5     // build weeks + 1 deload (every 5th week is a deload)
 });
@@ -634,6 +632,24 @@ const LANDMARKS = { Legs:[8,18], Posterior:[8,16], Push:[9,18], Pull:[10,20], Co
 /* ---------- EXERCISE BUILDER ---------- */
 function ex(id,name,category,muscle,scheme,min,max,timed,sets,tempo,cues,pain){
   return { id, name, category, muscle, scheme, minReps:min, maxReps:max, isTimed:!!timed, sets, tempo, cues, pain: pain||{} };
+}
+
+/* ---------- MUSCLE BODY MAP (schematic highlight per muscle group) ---------- */
+const MUSCLE_HL = {
+  Legs:[[19,34,5.5,12],[25.5,34,5.5,12]],
+  Posterior:[[18,27,14,8],[19,35,5.5,11],[25.5,35,5.5,11]],
+  Push:[[18,14,14,12]],
+  Pull:[[11,15,6,18],[33,15,6,18],[18,14,14,8]],
+  Core:[[18,22,14,12]]
+};
+function muscleBodySVG(m){
+  const hl=(MUSCLE_HL[m]||[]).map(r=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="2.5" fill="var(--accent)"/>`).join("");
+  return `<svg viewBox="0 0 50 64" width="34" height="44" aria-hidden="true">
+    <g fill="var(--bg4)" stroke="var(--border2)" stroke-width="0.4">
+      <circle cx="25" cy="8" r="5"/><rect x="18" y="14" width="14" height="20" rx="4"/>
+      <rect x="11" y="15" width="6" height="18" rx="3"/><rect x="33" y="15" width="6" height="18" rx="3"/>
+      <rect x="19" y="34" width="5.5" height="22" rx="2.5"/><rect x="25.5" y="34" width="5.5" height="22" rx="2.5"/>
+    </g>${hl}</svg>`;
 }
 
 /* ---------- MASS METHOD — full-body days (gym / dumbbell / home) ---------- */
@@ -820,9 +836,80 @@ const SCHEDULES = {
     {type:"cond",label:"Conditioning"},
     {type:"str",label:"Strength A",key:"strength-a"},
     {type:"rec",label:"Recovery"}
+  ],
+  major: [
+    {type:"rec",label:"Recovery"},
+    {type:"str",label:"Push + Pull",key:"mm-push"},
+    {type:"str",label:"Legs + Core",key:"mm-legs"},
+    {type:"str",label:"Pull + Push",key:"mm-pull"},
+    {type:"str",label:"Posterior + Core",key:"mm-post"},
+    {type:"str",label:"Push + Pull B",key:"mm-pushb"},
+    {type:"str",label:"Legs + Core B",key:"mm-legsb"}
+  ],
+  massstr: [
+    {type:"rec",label:"Recovery"},
+    {type:"str",label:"Full Body A",key:"fb-a"},
+    {type:"str",label:"Full Body B",key:"fb-b"},
+    {type:"power",label:"Speed & Power"},
+    {type:"str",label:"Full Body C",key:"fb-c"},
+    {type:"cond",label:"Conditioning"},
+    {type:"rec",label:"Recovery"}
   ]
 };
-function workoutsFor(prog){ return prog === "mass" ? MASS : FORGE; }
+
+/* Program metadata for the selector */
+const PROGRAMS = {
+  mass:    {name:"MASS Method",  sub:"Athletic · 5 day"},
+  forge:   {name:"FORGE Orig",   sub:"Strength · 3 day"},
+  major:   {name:"Major/Minor",  sub:"Hypertrophy · 6 day"},
+  massstr: {name:"MASS Strength",sub:"Peaking block · 6 wk"}
+};
+
+/* Flat pool of every defined movement, so Major/Minor composes by reference. */
+const EX_BY_ID = (function(){
+  const map={};
+  [MASS,FORGE].forEach(set=>{ for(const k in set){ for(const env in set[k].exercises){ set[k].exercises[env].forEach(e=>{ map[e.id]=e; }); } } });
+  return map;
+})();
+
+/* Major/Minor — 6-day body-part split composed from the pool (one body part hit hard, one light). */
+const MM_PICKS = {
+  "mm-push": {label:"Push + Pull", focus:"Chest, shoulders, triceps hit hard. Back gets a light touch.", duration:"45–55 min",
+    picks:{ gym:["mA_bench","mB_incpress","mC_ohp","mA_row"], dumbbell:["mA_floor","mB_incdb","mC_dbohp","mA_1row"], home:["mA_pushup","mB_pikepush","mC_wallpress","mA_bandrow"] }},
+  "mm-legs": {label:"Legs + Core", focus:"Quads and legs hit hard. Core gets a light touch.", duration:"45–55 min",
+    picks:{ gym:["mA_squat","mB_lunge","mC_bss","mA_carry"], dumbbell:["mA_gob","mB_dblunge","mC_dbbss","mA_carry2"], home:["mA_chair","mB_splitsquat","mC_stepup","mA_hollow"] }},
+  "mm-pull": {label:"Pull + Push", focus:"Back and biceps hit hard. Chest gets a light touch.", duration:"45–55 min",
+    picks:{ gym:["mB_pull","mA_row","mC_seatedrow","mB_incpress"], dumbbell:["mB_dbpull","mA_1row","mC_dbrow2","mB_incdb"], home:["mB_supermanrow","mA_bandrow","mC_invrow","mA_pushup"] }},
+  "mm-post": {label:"Posterior + Core", focus:"Glutes and hamstrings hit hard. Core gets a light touch.", duration:"45–55 min",
+    picks:{ gym:["mB_dl","mA_rdl","mC_legcurl","mB_deadbug"], dumbbell:["mB_dbrdl","mA_rdl2","mC_dbsldl","mB_deadbug2"], home:["mB_hipthrust","mA_gm","mC_slbridge","mB_deadbug2"] }},
+  "mm-pushb": {label:"Push + Pull B", focus:"Second-cycle push variation. Back light touch.", duration:"45–55 min",
+    picks:{ gym:["mB_incpress","mC_ohp","mA_bench","mC_seatedrow"], dumbbell:["mB_incdb","mC_dbohp","mA_floor","mC_dbrow2"], home:["mB_pikepush","mC_wallpress","mA_pushup","mC_invrow"] }},
+  "mm-legsb": {label:"Legs + Core B", focus:"Second-cycle posterior + legs. Core light touch.", duration:"45–55 min",
+    picks:{ gym:["mA_rdl","mC_bss","mB_lunge","mC_suitcase"], dumbbell:["mA_rdl2","mC_dbbss","mB_dblunge","mC_dbsuit"], home:["mA_gm","mC_stepup","mB_splitsquat","mC_bwcarry"] }}
+};
+const MAJORMINOR = (function(){
+  const out={};
+  for(const k in MM_PICKS){ const d=MM_PICKS[k]; out[k]={label:d.label,focus:d.focus,duration:d.duration,exercises:{
+    gym:d.picks.gym.map(id=>EX_BY_ID[id]).filter(Boolean),
+    dumbbell:d.picks.dumbbell.map(id=>EX_BY_ID[id]).filter(Boolean),
+    home:d.picks.home.map(id=>EX_BY_ID[id]).filter(Boolean)
+  }}; }
+  return out;
+})();
+
+function workoutsFor(prog){
+  if(prog==="forge") return FORGE;
+  if(prog==="major") return MAJORMINOR;
+  return MASS; // mass + massstr share the full-body library
+}
+
+/* MASS Strength peaking block: 6-week phase engine (hypertrophy → strength → power). */
+function massStrPhase(){
+  const w=((programWeekNo()-1)%6)+1;
+  if(w<=2) return {name:"Hypertrophy", note:"Chase reps and volume — top of each range, 1–2 RIR.", repBias:"high", setAdj:0, load:1};
+  if(w<=4) return {name:"Strength", note:"Heavier, lower reps — bottom of each range, leave 1–2 RIR.", repBias:"low", setAdj:0, load:1.02};
+  return {name:"Power", note:"Lower reps, explosive intent — move the bar fast. Stop if speed drops.", repBias:"low", setAdj:-1, load:0.92};
+}
 </script>
 <script>
 /* ============================================================
@@ -922,8 +1009,9 @@ function renderEnv(){
   ["gym","dumbbell","home"].forEach(e=>document.getElementById("env-"+e).classList.toggle("active", state.env===e));
 }
 function renderProgBtns(){
-  document.getElementById("prog-mass").classList.toggle("active", state.program==="mass");
-  document.getElementById("prog-forge").classList.toggle("active", state.program==="forge");
+  const c=document.getElementById("prog-switch");
+  c.innerHTML=Object.keys(PROGRAMS).map(p=>`<button class="prog-btn ${state.program===p?"active":""}" onclick="setProgram('${p}')">
+    <div class="prog-btn-name">${PROGRAMS[p].name}</div><div class="prog-btn-sub">${PROGRAMS[p].sub}</div></button>`).join("");
 }
 
 /* ---- TODAY ---- */
@@ -953,15 +1041,16 @@ function renderWeekStrip(){
   c.innerHTML = sch.map((d,i)=>{
     const done = state.sessions.some(s=> isoWeekKey(s.date)===wkKey && new Date(s.date).getDay()===i );
     const cls=[ "day-pill", d.type, (i===todayDow?"today":"") ].join(" ");
-    const short = d.label.replace("Full Body ","FB ").replace("Speed & Power","Speed").replace("Conditioning","Cond").replace("Strength ","Str ").replace("Recovery","Rest");
+    const short = d.label.replace("Full Body ","FB ").replace("Speed & Power","Speed").replace("Conditioning","Cond").replace("Strength ","Str ").replace("Recovery","Rest").replace("Push + Pull B","Push2").replace("Push + Pull","Push").replace("Pull + Push","Pull").replace("Legs + Core B","Legs2").replace("Legs + Core","Legs").replace("Posterior + Core","Post");
     return `<div class="${cls}"><div class="day-pill-dow">${dow[i]}</div><div class="day-pill-label">${short}</div><div class="day-done ${done?"complete":""}"></div></div>`;
   }).join("");
 }
 function renderTodayHero(){
   const sch=todaySchedule(); const hero=document.getElementById("today-hero");
   const m=weekInMeso();
-  const dl=isDeloadWeek()?" · 🛟 DELOAD":(" · wk "+m.w+"/"+m.n);
-  const wk="Week "+programWeekNo()+" · "+(state.program==="mass"?"MASS Method":"FORGE")+dl;
+  let dl=isDeloadWeek()?" · 🛟 DELOAD":(" · wk "+m.w+"/"+m.n);
+  if(state.program==="massstr"){ const ph=massStrPhase(); dl=" · "+ph.name.toUpperCase()+" phase"; }
+  const wk="Week "+programWeekNo()+" · "+PROGRAMS[state.program].name+dl;
   if(sch.type==="str"){
     const w=workoutsFor(state.program)[sch.key];
     hero.innerHTML=`<div class="today-week">${wk}</div><div class="today-workout-name">${w.label}</div>
@@ -1086,10 +1175,13 @@ function startStrength(key){
   const w=workoutsFor(state.program)[key];
   const lvl=regulationLevel();
   const deload=isDeloadWeek();
+  const phase=(state.program==="massstr")?massStrPhase():null;
   const base=w.exercises[state.env];
   const exs=base.map(e=>{
     let sets=e.sets;
     let loadFactor=1;
+    // MASS Strength peaking phase
+    if(phase){ sets=Math.max(1,sets+phase.setAdj); loadFactor*=phase.load; }
     // planned deload week: pull volume and intensity back
     if(deload){ sets=Math.max(1,Math.round(sets*0.55)); loadFactor=0.88; }
     // queued progression bonus set from a prior session
@@ -1107,9 +1199,10 @@ function startStrength(key){
   // consume bonus sets once applied
   if(!deload){ base.forEach(e=>{ if(state.log[e.id]&&state.log[e.id].nextBonusSet){ state.log[e.id].nextBonusSet=0; } }); saveLocal(); }
   RT={ type:"strength", key, label:w.label, exs, idx:0, seconds:0, timer:null, restTimer:null, restSec:0, lvl, deload };
-  // banners — deload takes priority, then readiness regulation
+  // banners — deload > phase > readiness regulation
   const slot=document.getElementById("reg-banner-slot");
   if(deload) slot.innerHTML=`<div class="reg-banner reg-amber">🛟 Deload week — volume and load pulled back on purpose. Move well, stay fresh, let your body supercompensate. Push hard again next week.</div>`;
+  else if(phase) slot.innerHTML=`<div class="reg-banner reg-amber">⚙ ${phase.name} phase — ${phase.note}</div>`;
   else if(lvl==="amber") slot.innerHTML=`<div class="reg-banner reg-amber">◑ Auto-regulated: one set dropped per lift today. Keep effort honest, protect recovery.</div>`;
   else if(lvl==="red") slot.innerHTML=`<div class="reg-banner reg-red">✕ Auto-regulated: load cut ~10% and a set dropped. Treat this as a maintenance day.</div>`;
   else slot.innerHTML="";
@@ -1140,7 +1233,8 @@ function renderExercise(){
   const lastTxt = prev.lastWeight!=null ? `Last: ${prev.lastWeight||"BW"} ${prev.lastWeight?"lbs":""} × ${(prev.lastReps||[]).join(", ")}${prev.lastRIR!=null?" · "+prev.lastRIR+" RIR":""}` : "First time logging this movement.";
   let cues = d.cues.map(c=>`<span class="cue-tag">${c}</span>`).join("");
   cont.innerHTML=`<div class="exercise-card active">
-    <div class="ex-header"><div><div class="ex-name">${d.name}</div><div class="ex-category">${d.category} · ${d.scheme}</div></div><span class="ex-muscle-tag">${d.muscle}</span></div>
+    <div class="ex-header"><div><div class="ex-name">${d.name}</div><div class="ex-category">${d.category} · ${d.scheme}</div></div>
+      <div class="ex-bodymap">${muscleBodySVG(d.muscle)}<div class="ex-bodymap-label">${d.muscle}</div></div></div>
     <div class="ex-cues"><span class="cue-tag tempo">⏲ ${d.tempo}</span>${cues}</div>
     <table class="set-table"><thead><tr><th></th><th>Load</th><th></th><th>${d.isTimed?"Time":"Reps"}</th><th style="text-align:right;">Done</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="last-session">${lastTxt}</div>
@@ -1319,7 +1413,7 @@ function thisWeekCount(){
   return state.sessions.filter(s=>isoWeekKey(s.date)===wk).length;
 }
 function showFinish(sess){
-  const targetPerWeek = state.program==="mass"?5:5;
+  const targetPerWeek = SCHEDULES[state.program].filter(d=>d.type!=="rec").length;
   document.getElementById("finish-sub").textContent=`${sess.label} complete — ${sess.durationMin} min`;
   document.getElementById("fin-sets").textContent=sess.type==="cond"?sess.durationMin+"m":sess.sets;
   document.getElementById("fin-streak").textContent=weeksHit();
@@ -1345,9 +1439,44 @@ function renderProgress(){
   document.getElementById("streak-week").textContent="This week: "+thisWeekCount()+" sessions";
   renderVolume();
   renderSleepTrend();
+  renderGrip();
   renderBodyweight();
   renderPRs();
   renderSessionLog();
+}
+/* ---- GRIP / DEAD-HANG TEST ---- */
+let gripRT=null;
+function renderGrip(){
+  const c=document.getElementById("grip-card"); if(!c) return;
+  const data=(state.gripLog||[]);
+  const best=data.length?Math.max(...data.map(x=>x.seconds)):0;
+  const last=data.length?data[data.length-1].seconds:0;
+  let trace="";
+  if(data.length>1){
+    const W=300,H=46,vals=data.slice(-12).map(x=>x.seconds);
+    const min=Math.min(...vals),max=Math.max(...vals),rng=(max-min)||1;
+    const pts=vals.map((v,i)=>`${(i/(vals.length-1))*W},${44-((v-min)/rng)*40}`).join(" ");
+    trace=`<svg class="scope" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:46px;margin-top:8px;"><polyline points="${pts}" fill="none" stroke="var(--cyan)" stroke-width="1.6"/></svg>`;
+  }
+  c.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div><div class="gauge-status-label">Hang time</div>
+        <div><span class="cond-time" id="grip-time" style="font-size:34px;font-weight:700;color:var(--text);">${fmtTime(gripRT?gripRT.seconds:last)}</span></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;">Best ${best}s · grip is a longevity marker</div>
+      </div>
+      <button class="cond-btn ${gripRT&&gripRT.running?'stop':'start'}" style="flex:0 0 auto;padding:12px 18px;" onclick="toggleGrip()">${gripRT&&gripRT.running?'Stop &amp; log':'Start hang'}</button>
+    </div>${trace}`;
+}
+function toggleGrip(){
+  if(gripRT&&gripRT.running){
+    clearInterval(gripRT.timer); const secs=gripRT.seconds; gripRT=null;
+    if(secs>0){ state.gripLog.push({date:todayISO(),seconds:secs}); state.gripLog=state.gripLog.slice(-60); saveLocal(); toast("Logged "+secs+"s dead-hang"); }
+    renderGrip();
+  } else {
+    gripRT={seconds:0,running:true,timer:null};
+    gripRT.timer=setInterval(()=>{ gripRT.seconds++; const t=document.getElementById("grip-time"); if(t) t.textContent=fmtTime(gripRT.seconds); },1000);
+    renderGrip();
+  }
 }
 function renderVolume(){
   const wk=isoWeekKey(todayISO()); const vol={};
