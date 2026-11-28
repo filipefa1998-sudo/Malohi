@@ -809,7 +809,7 @@ function migrateOld(o){
   s.readiness=Object.assign(defaultState().readiness,o.readiness||{});
   return s;
 }
-function saveLocal(){ state.updatedAt=Date.now(); try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){ toast("Storage full — export a backup"); } scheduleCloudSave(); }
+function saveLocal(){ state.updatedAt=Date.now(); try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){ toast("Storage full — export a backup"); } scheduleCloudSave(); if(typeof scheduleNTPush==="function") scheduleNTPush(false); }
 
 /* ---------- ACTIVE SESSION (persisted; time from timestamps so it survives app switching) ---------- */
 let A=null;
@@ -1646,6 +1646,7 @@ function renderSettings(){
   else h+=`<div class="small" style="line-height:1.5;color:var(--ink2)">Right now your data is saved on this device${u?" and backed up to the cloud for this device only":""}. Sign in with Google to sync between your phone and computer.</div>
       <button class="btn dark" style="margin-top:12px" onclick="googleSignIn()">Sign in with Google</button>`;
   h+=`</div></div>`;
+  h+=ntLinkHTML();
   h+=`<div class="pad sec"><div class="label">Training</div><div class="card">
     ${numField("Daily protein target (g)","proteinTarget",50,400)}
     ${numField("Active days per week goal (for your streak)","activeDayGoal",1,7)}
@@ -1737,6 +1738,7 @@ function attachCloud(){
       state=merged; localStorage.setItem(LS_KEY,JSON.stringify(state));
       if(localChanged) refreshVisible(true);
       if(stableStr(merged)!==stableStr(remote)) cloudSaveNow();
+      if(typeof scheduleNTPush==="function") scheduleNTPush(false);
     } else cloudSaveNow();
     setSync(fb.user&&!fb.user.isAnonymous?"on":"device");
   },err=>{ console.warn(err); setSync("err"); });
@@ -1844,10 +1846,103 @@ function init(){
   setInterval(tick,500);
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ if(todayISO()!==lastDay){ lastDay=todayISO(); refreshVisible(); } tick(); } });
   initFirebase();
+  ntInit();
   if("serviceWorker" in navigator&&location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 window.addEventListener("DOMContentLoaded",init);
 
+</script>
+<script>
+"use strict";
+/* ============================================================
+   MĀLOHI → NUTRITRACK LINK
+   Sends your last 30 days of workouts to NutriTrack, which turns them into
+   calories burned on its Home screen (deficit math stays in NutriTrack).
+   ============================================================ */
+const NT_CFG = {
+  apiKey: "AIzaSyASR_lsSpWPwMySdxza-deNuoscB1ppEnI",
+  authDomain: "nutritrack-2fdfb.firebaseapp.com",
+  projectId: "nutritrack-2fdfb",
+  storageBucket: "nutritrack-2fdfb.firebasestorage.app",
+  messagingSenderId: "711113913631",
+  appId: "1:711113913631:web:19daad7abf804b369f2c2a"
+};
+const nt = { app:null, auth:null, db:null, user:null, profiles:null, pid: localStorage.getItem("malohi_nt_pid") || "u_filipe",
+  lastHash: localStorage.getItem("malohi_nt_hash") || "", lastSent: Number(localStorage.getItem("malohi_nt_sent") || 0), timer:null, err:"", busy:false };
+
+function ntInit(){
+  if (typeof firebase === "undefined") return;
+  try {
+    nt.app = firebase.initializeApp(NT_CFG, "nutritrack");
+    nt.auth = nt.app.auth(); nt.db = nt.app.firestore();
+    nt.auth.onAuthStateChanged(u => {
+      nt.user = u || null;
+      if (u) { ntLoadProfiles(); scheduleNTPush(true); }
+      if ($("screen-settings").classList.contains("active")) renderSettings();
+    });
+    setInterval(() => scheduleNTPush(false), 60000); // also catches workouts merged in from your other devices
+  } catch (e) { console.warn("NutriTrack link init failed", e); }
+}
+function ntLoadProfiles(){
+  nt.db.collection("users").doc(nt.user.uid).collection("profiles").get().then(snap => {
+    nt.profiles = snap.docs.map(d => ({ id: d.id, name: ((d.data() || {}).data || {}).name || d.id }));
+    if (nt.profiles.length && !nt.profiles.some(p => p.id === nt.pid)) ntSetProfile(nt.profiles[0].id, true);
+    if ($("screen-settings").classList.contains("active")) renderSettings();
+  }).catch(e => { console.warn(e); nt.err = e.code === "permission-denied" ? "NutriTrack’s Firestore rules need updating (see setup notes)." : "Couldn’t reach NutriTrack."; });
+}
+function ntPayload(){
+  const from = addDays(todayISO(), -30);
+  return liveSessions().filter(s => s.date >= from).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(s => ({
+    id: s.id, date: s.date, type: s.type, kind: s.kind || null, label: s.label || "", durationMin: s.durationMin || 0,
+    effort: s.effort || null, zone: s.zone || null, speed: s.speed || null, incline: s.incline || null, steps: s.steps || null, cal: s.cal || null
+  }));
+}
+function ntHash(str){ let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + ":" + str.length; }
+function scheduleNTPush(force){ if (!nt.user) return; clearTimeout(nt.timer); nt.timer = setTimeout(() => ntPush(force), force ? 300 : 1500); }
+function ntPush(force){
+  if (!nt.user || nt.busy) return;
+  const sessions = ntPayload(), h = ntHash(nt.pid + "|" + JSON.stringify(sessions));
+  if (!force && h === nt.lastHash) return;
+  nt.busy = true;
+  nt.db.collection("users").doc(nt.user.uid).collection("malohi").doc(nt.pid)
+    .set({ sessions, updatedAt: Date.now(), source: "malohi" })
+    .then(() => { nt.lastHash = h; nt.lastSent = Date.now(); nt.err = ""; localStorage.setItem("malohi_nt_hash", h); localStorage.setItem("malohi_nt_sent", String(nt.lastSent)); })
+    .catch(e => { console.warn("NutriTrack push failed", e); nt.err = e.code === "permission-denied" ? "NutriTrack’s Firestore rules need updating (see setup notes)." : "Couldn’t reach NutriTrack — will retry."; })
+    .finally(() => { nt.busy = false; if ($("screen-settings").classList.contains("active")) renderSettings(); });
+}
+function ntSetProfile(pid, silent){
+  const old = nt.pid;
+  nt.pid = pid; localStorage.setItem("malohi_nt_pid", pid); nt.lastHash = "";
+  if (nt.user && old && old !== pid) nt.db.collection("users").doc(nt.user.uid).collection("malohi").doc(old).delete().catch(() => {});
+  scheduleNTPush(true);
+  if (!silent) { toast("Sending workouts to " + ((nt.profiles || []).find(p => p.id === pid) || { name: pid }).name); renderSettings(); }
+}
+function ntConnect(){
+  const em = ($("nt-email").value || "").trim(), pw = $("nt-pass").value || "", er = $("nt-err");
+  if (!em || !pw) { er.textContent = "Enter the email and password you use for NutriTrack Cloud sync."; return; }
+  er.textContent = "Connecting…";
+  nt.auth.signInWithEmailAndPassword(em, pw).then(() => { toast("Connected to NutriTrack"); })
+    .catch(e => { er.textContent = (e && e.message ? e.message.replace("Firebase: ", "") : "Couldn’t sign in."); });
+}
+function ntDisconnect(){ if (!nt.auth) return; nt.auth.signOut().then(() => { toast("NutriTrack disconnected"); renderSettings(); }); }
+function ntLinkHTML(){
+  let h = `<div class="pad sec"><div class="label">NutriTrack link</div><div class="card">`;
+  if (!nt.app) h += `<div class="small muted">The NutriTrack link couldn’t load (offline?).</div>`;
+  else if (!nt.user) h += `<div class="small" style="line-height:1.5;color:var(--ink2)">Send your workouts to NutriTrack so they count as calories burned in your daily deficit. Use the same email and password as NutriTrack’s Cloud sync.</div>
+      <input class="input" id="nt-email" type="email" autocomplete="username" placeholder="NutriTrack email" style="margin-top:12px">
+      <input class="input" id="nt-pass" type="password" autocomplete="current-password" placeholder="NutriTrack password" style="margin-top:8px">
+      <div id="nt-err" class="small" style="color:var(--bad);min-height:1.2em;margin-top:6px"></div>
+      <button class="btn" onclick="ntConnect()">Connect NutriTrack</button>`;
+  else {
+    const who = (nt.profiles || []).find(p => p.id === nt.pid);
+    h += `<div class="spread"><div><div class="plan-t">Connected</div><div class="small muted">${esc(nt.user.email || "")}</div></div><span class="done-tag">${nt.err ? "Retry" : "Linked"}</span></div>
+      ${nt.err ? `<div class="banner warn" style="margin:10px 0 0">${esc(nt.err)}</div>` : ""}
+      <div class="fld"><div class="l">Whose NutriTrack profile gets these workouts?</div><div class="chips">${(nt.profiles || [{ id: nt.pid, name: "Loading…" }]).map(p => `<button class="chip ${p.id === nt.pid ? "sel" : ""}" onclick="ntSetProfile('${esc(p.id)}')">${esc(p.name)}</button>`).join("")}</div></div>
+      <div class="small muted" style="margin-top:10px">${nt.lastSent ? "Last sent " + new Date(nt.lastSent).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + (who ? " to " + esc(who.name) : "") : "Not sent yet"} · last 30 days of workouts, updates automatically.</div>
+      <div class="row" style="margin-top:12px"><button class="btn sm soft" onclick="scheduleNTPush(true);toast('Sending…')">Send now</button><button class="btn sm danger" onclick="ntDisconnect()">Disconnect</button></div>`;
+  }
+  return h + `</div></div>`;
+}
 </script>
 </body>
 </html>
